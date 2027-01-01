@@ -23,6 +23,8 @@ Il livello si cambia in `NemesiZC\Scripts\data\config.lua`, riga `fase = 2`. Ria
 | 2 | Ctrl+Maiusc+F7, poi F1 due volte | Compare il motto, poi il dialogo con le scelte, poi si chiude |
 | 2 | Una missione: uccidi con blaster, granata, corpo a corpo, cecchino | Una riga `NEMICO SCONFITTO` per nemico, con autore e attacco giusti |
 | 2 | **Dopo** aver salvato a parte, in missione: Ctrl+Maiusc+F9 | Un nemico cambia colori o segni. Nel registro c'è `Aspetto di` con quante parti sono cambiate |
+| 2 | Nel tuo turno, in combattimento: Ctrl+Maiusc+F10 | Un operativo diventa ferito: zero azioni, metà movimento. F10 di nuovo lo guarisce |
+| 2+ | Se F10 ha funzionato, `feriti = true` in `config.lua`, poi fai cadere e rianimare un operativo | Resta ferito fino a fine missione |
 | 2 | In missione, Ctrl+J, poi aspetta | Il dump per trovare abilità ed effetti |
 | 3 | In missione Ctrl+Maiusc+F5, poi entra in combattimento | `NEMESI IN CAMPO` e un nemico con il nome nuovo |
 | 4 | Ctrl+Maiusc+F5, poi F6 due volte prima del combattimento | Grado Nemesi, tre contromisure, scorta |
@@ -35,9 +37,9 @@ Alla fase 6 la recluta resta nel salvataggio del gioco anche se togli la mod.
 ## Comandi
 
 - Dialoghi: **F1-F4**.
-- Ctrl+Maiusc+**F5** crea una nemesi, **F6** cambia grado, **F7** apre un dialogo, **F8** scrive lo stato nel registro, **F9** prova l'aspetto su un nemico in campo.
+- Ctrl+Maiusc+**F5** crea una nemesi, **F6** cambia grado, **F7** apre un dialogo, **F8** scrive lo stato nel registro, **F9** prova l'aspetto su un nemico in campo, **F10** rende ferito un operativo.
 - Il motto sparisce da solo; F1 lo salta.
-- Console, se disponibile: `nemesi crea|grado 3|dialogo resa|stato|aspetto`.
+- Console, se disponibile: `nemesi crea|grado 3|dialogo resa|stato|aspetto|ferito`.
 
 ## Cosa mandarmi
 
@@ -51,6 +53,7 @@ Poi mandami `dati_nemesi.zip`. Se il gioco si chiude da solo, mandami lo stesso 
 
 ## Limiti noti
 
+- Se ricarichi a metà missione, la mod dimentica chi era ferito.
 - Se carichi un salvataggio fatto **a metà** missione, le uccisioni precedenti non contano.
 - La mod si spegne dopo 5 errori, ma Lua non può fermare un crash interno del gioco.
 

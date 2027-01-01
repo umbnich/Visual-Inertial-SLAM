@@ -174,6 +174,7 @@ function P.crea(x)   -- x: D, K, V, log, dopo, archivio, finestra, contromisure,
 
     local function finisci(esito)
         local s = X.s; X.s, X.finita = nil, G.percorso(X.m)
+        x.feriti.fine()
         log('MISSIONE FINITA |', esito, '| nemici sconfitti', #s.vittime, '| eventi ricevuti', s.eventi)
         if s.eventi == 0 then log('ATTENZIONE: nessun evento di combattimento ricevuto. Mandami questo registro.') end
         s.da_concludere = true
@@ -184,12 +185,13 @@ function P.crea(x)   -- x: D, K, V, log, dopo, archivio, finestra, contromisure,
         local m = X.m
         if X.cambiata then
             X.cambiata, X.finita = false, nil
+            x.feriti.fine()
             if X.s then log('Nuova missione caricata: la precedente non lascia tracce'); X.s = nil end
             x.finestra.chiudi()   -- il cambio mappa toglie le finestre: chi aspetta una scelta la richiedera'
         end
         if not G.valido(m) then
             if X.s then log('Missione interrotta: nessuna modifica salvata'); X.s = nil end
-            if m then x.finestra.chiudi() end
+            if m then x.finestra.chiudi(); x.feriti.fine() end
             X.m, X.finita = nil, nil
             return
         end
@@ -201,10 +203,15 @@ function P.crea(x)   -- x: D, K, V, log, dopo, archivio, finestra, contromisure,
         if st == SUCCESSO or st == SCONFITTA then return finisci(st == SUCCESSO and 'riuscita' or 'fallita') end
         if m.bIsCurrentlyInEncounter == true then
             local s = X.s
+            if D.config.feriti then x.feriti.battito(m) end
             if not s.inventario then s.inventario = true; inventario(m) end
             if s.traditore then tradimento(m, s) end
             if s.atteso and os.time() >= s.prossimo then colloca(m, s) end
         end
+    end
+
+    function X.turno(squadra)
+        if X.s and G.percorso(squadra) == G.squadra_giocatore(X.m) then x.feriti.turno() end
     end
 
     function X.danno(e)
@@ -305,6 +312,10 @@ function P.crea(x)   -- x: D, K, V, log, dopo, archivio, finestra, contromisure,
         local s = H.copia((bersaglio())); local n = s.nemesi or crea(s)
         x.aspetto.descrivi(a); x.aspetto.applica(n, a)
         log('PROVA aspetto: finita, guarda', G.classe(a))
+    end
+    function X.prova_ferito()
+        if not X.s then log('PROVA ferito: serve una missione in corso'); return end
+        x.feriti.prova(X.m)
     end
     function X.prova_stato()
         local s = bersaglio(); local n, c = s.nemesi, G.campagna()

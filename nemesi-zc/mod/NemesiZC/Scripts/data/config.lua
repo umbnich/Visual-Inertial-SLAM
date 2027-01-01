@@ -8,9 +8,12 @@ return {
     sonda_fiancheggiamento = false,
     -- Colori e segni della nemesi, dalla fase 3. Da accendere se Ctrl+Maiusc+F9 funziona.
     aspetto = false,
+    -- Ferito che cammina: chi viene rianimato non attacca e si muove piano fino a fine missione.
+    -- Non dipende dalla fase. Da accendere se Ctrl+Maiusc+F10 funziona.
+    feriti = false,
     errori_massimi = 5,
     -- Tasti delle scelte nei dialoghi. Nomi validi: tabella Key di UE4SS.
     tasti_scelta = { 'F1', 'F2', 'F3', 'F4' },
     -- Comandi di prova, insieme a Ctrl+Maiusc.
-    tasti_prova = { crea = 'F5', grado = 'F6', dialogo = 'F7', stato = 'F8', aspetto = 'F9' },
+    tasti_prova = { crea = 'F5', grado = 'F6', dialogo = 'F7', stato = 'F8', aspetto = 'F9', ferito = 'F10' },
 }

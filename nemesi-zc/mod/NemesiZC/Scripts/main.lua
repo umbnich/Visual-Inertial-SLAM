@@ -1,5 +1,5 @@
 -- Nemesi ZC. Avvio, agganci e protezioni. Le regole stanno in core/, i testi e i numeri in data/.
-local VERSIONE = '0.2.1'
+local VERSIONE = '0.3.0'
 local sorgente = debug.getinfo(1, 'S').source:gsub('^@', ''):gsub('\\', '/')
 local cartella = sorgente:match('^(.*)/[Ss]cripts/[^/]*$') or '.'
 package.path = cartella .. '/Scripts/?.lua;' .. package.path
@@ -41,7 +41,7 @@ end
 
 local function avvia()
     local D = {}
-    for _, n in ipairs({ 'config', 'regole', 'nomi', 'contromisure', 'attacchi', 'ranghi', 'effetti_gioco', 'dialoghi', 'aspetto' }) do D[n] = require('data.' .. n) end
+    for _, n in ipairs({ 'config', 'regole', 'nomi', 'contromisure', 'attacchi', 'ranghi', 'effetti_gioco', 'dialoghi', 'aspetto', 'feriti' }) do D[n] = require('data.' .. n) end
     config = D.config
     assert(math.type(config.fase) == 'integer' and config.fase >= 2 and config.fase <= 6, 'config.fase deve essere un intero da 2 a 6')
     log('Fase attiva:', config.fase)
@@ -51,7 +51,7 @@ local function avvia()
     local aspetto = require('adapter_zc.aspetto').crea(D, log)
     finestra = require('adapter_zc.finestra').crea(config, log, dopo)
     partita = require('adapter_zc.partita').crea({ D = D, K = K, V = V, log = log, dopo = dopo, finestra = finestra,
-        contromisure = contromisure, aspetto = aspetto, reclute = require('adapter_zc.reclute').crea(D, log, contromisure, aspetto),
+        contromisure = contromisure, aspetto = aspetto, feriti = require('adapter_zc.feriti').crea(D, log, dopo, finestra), reclute = require('adapter_zc.reclute').crea(D, log, contromisure, aspetto),
         archivio = require('adapter_zc.archivio').crea(cartella, log), viva = function() return attiva end })
 
     local function aggancia(percorso, f)
@@ -83,6 +83,7 @@ local function avvia()
         if not aggancia(BR .. 'TeamTurnTelemetryAggregator:OnUnitDamaged', evento('TeamTurnTelemetryAggregator:OnUnitDamaged', partita.danno)) then
             log('Senza i danni: niente "mai colpito" e niente dialogo al 50%')
         end
+        aggancia(BR .. 'TeamTurnTelemetryAggregator:OnTeamTurnStarted', evento('TeamTurnTelemetryAggregator:OnTeamTurnStarted', partita.turno))
     end
     installa(1)
     NotifyOnNewObject(BR .. 'BRGameMissionActor', protetto('nuova missione', function(o) partita.missione(o) end))
@@ -106,11 +107,12 @@ local function avvia()
     tasto(tp.dialogo, cs, function() partita.prova_dialogo() end)
     tasto(tp.stato, cs, function() partita.prova_stato() end)
     tasto(tp.aspetto, cs, function() partita.prova_aspetto() end)
+    tasto(tp.ferito, cs, function() partita.prova_ferito() end)
     pcall(RegisterConsoleCommandHandler, 'nemesi', function(_, p)
         local c, v = p[1], p[2]
         local f = ({ crea = function() partita.prova_crea(v) end, grado = function() partita.prova_grado(math.tointeger(tonumber(v))) end,
-            dialogo = function() partita.prova_dialogo(v) end, stato = function() partita.prova_stato() end, aspetto = function() partita.prova_aspetto() end })[c]
-        ExecuteInGameThread(protetto('console', f or function() log('Comandi: nemesi crea|grado|dialogo|stato|aspetto') end))
+            dialogo = function() partita.prova_dialogo(v) end, stato = function() partita.prova_stato() end, aspetto = function() partita.prova_aspetto() end, ferito = function() partita.prova_ferito() end })[c]
+        ExecuteInGameThread(protetto('console', f or function() log('Comandi: nemesi crea|grado|dialogo|stato|aspetto|ferito') end))
         return true
     end)
     log('Pronta')

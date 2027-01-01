@@ -1,6 +1,6 @@
 -- Avvia main.lua dentro un gioco finto. Verifica il comportamento della mod, non quello del gioco vero.
 -- Uso: lua test/test_adapter.lua <scenario>; senza argomenti li esegue tutti.
-local SCENARI = { 'fase2', 'agganci_assenti', 'finestra_rotta', 'reclutamento', 'ricarica', 'errori', 'gradi_fase3', 'resa_senza_risposta', 'aspetto' }
+local SCENARI = { 'fase2', 'agganci_assenti', 'finestra_rotta', 'reclutamento', 'ricarica', 'errori', 'gradi_fase3', 'resa_senza_risposta', 'aspetto', 'feriti' }
 if not arg[1] then
     local ko = 0
     for _, s in ipairs(SCENARI) do
@@ -133,7 +133,7 @@ local function campagna()
     for _, f in ipairs({ '0000004D-00000001-00000002-FFFFFFFD' }) do local h = io.open(base .. '/salvataggi/' .. f .. '.json'); if h then local t = h:read('a'); h:close(); return require('core.json').leggi(t) end end
 end
 
-local fasi = { fase2 = 2, resa_senza_risposta = 5, aspetto = 5, gradi_fase3 = 3, ricarica = 4, errori = 2, finestra_rotta = 5, agganci_assenti = 2, reclutamento = 6 }
+local fasi = { fase2 = 2, resa_senza_risposta = 5, aspetto = 5, feriti = 2, gradi_fase3 = 3, ricarica = 4, errori = 2, finestra_rotta = 5, agganci_assenti = 2, reclutamento = 6 }
 local cfg = dofile(base .. '/Scripts/data/config.lua'); cfg.fase = fasi[scenario]; package.preload['data.config'] = function() return cfg end
 local reg = dofile(base .. '/Scripts/data/regole.lua'); reg.probabilita_base = 1; reg.probabilita_indizio = 1; reg.probabilita_tradimento = 1
 package.preload['data.regole'] = function() return reg end
@@ -157,7 +157,7 @@ function T.fase2()
     chiudi(m, l)
     atteso('categoria ufficiale'); atteso('attacco esplosivo'); atteso('(giocatore)'); atteso('nemici sconfitti 2'); atteso('ignorata'); atteso('CADUTO')
     atteso('GA_DiCaptain'); assente('ERRORE'); assert(not campagna(), 'la fase 2 non salva')
-    tasti.CSF5(); tasti.CSF7(); assert(aperta()); tasti.F1(); assert(aperta()); tasti.F1(); passa(3000); assert(not aperta()); tasti.CSF6(); tasti.CSF8(); tasti.CSF9(); atteso('serve una missione'); tasti.nemesi('', { 'boh' })
+    tasti.CSF5(); tasti.CSF7(); assert(aperta()); tasti.F1(); assert(aperta()); tasti.F1(); passa(3000); assert(not aperta()); tasti.CSF6(); tasti.CSF8(); tasti.CSF9(); tasti.CSF10(); atteso('serve una missione con nemici'); atteso('serve una missione in corso'); tasti.nemesi('', { 'boh' })
     atteso('ora e Cacciatore'); atteso('PROVA dialogo'); assente('ERRORE')
 end
 function T.agganci_assenti() passa(30000); atteso('MOD DISATTIVATA: nessun aggancio'); tasti.CSF7(); assert(#finestre == 0) end
@@ -256,6 +256,32 @@ function T.aspetto()
     m, l = fino_al_ritorno(); atteso('DIALOGO motto'); passa(5000); tasti.F1(); passa(3000); assert(not aperta())
     uccidi(m, eroe, l[2]); atteso('DIALOGO abbatte'); passa(3500); assert(not aperta()); chiudi(m, l)
     local x = campagna().stato.nemesi.memoria; assert(x.caduto == 'Eroe' and x.sfuggita and not x.operativo); assente('ERRORE')
+end
+function T.feriti()
+    cfg.feriti = true
+    local TH = '/Script/BitReactorGame.TeamTurnTelemetryAggregator:OnTeamTurnStarted'
+    local stat = ogg('SU', { IsUnitDowned = function(_, a) return a.giu == true end, IsUnitDead = function(_, a) return a.morto == true end })
+    statici['/Script/BitReactorGame.Default__BitReactorGameStatics_Unit'] = stat
+    local function at(v) return { BaseValue = v, CurrentValue = v } end
+    local function combatte(u, x)
+        local cs = ogg('BitReactorCombatSet', { MovementPerAP = at(800), ActionPoints = at(2), MovementActionPoints = at(1), SpecialActionPoints = at(1) })
+        u.AbilitySystemComponent.SpawnedAttributes = arr({ u.set, cs }); u.x = x; u.K2_GetActorLocation = function() return { X = u.x, Y = 0, Z = 0 } end
+        return cs
+    end
+    local amico = unita('Amico', mia); local a, b = combatte(eroe, 0), combatte(amico, 5000)
+    local m, l = missione({ 'Trooper' }); passa(2000); assert(not aperta())
+    eroe.giu = true; passa(2000); atteso('A TERRA'); assert(a.MovementPerAP.CurrentValue == 800 and not aperta())
+    eroe.giu = false; passa(1000); assert(aperta()); assert(a.MovementPerAP.CurrentValue == 400 and a.ActionPoints.CurrentValue == 0); passa(5000); assert(not aperta())
+    assert(a.MovementPerAP.BaseValue == 800, 'il valore di base non si tocca'); assert(b.ActionPoints.CurrentValue == 2 and b.MovementPerAP.CurrentValue == 800)
+    -- Turno nemico: niente. Turno mio, con un compagno accanto: passo migliore, mai sommato.
+    a.ActionPoints = at(2); hook[TH](par(m), par(nemica)); passa(1000); assert(a.ActionPoints.CurrentValue == 2)
+    amico.x = 200; hook[TH](par(m), par(mia)); passa(1000); assert(a.MovementPerAP.CurrentValue == 600 and a.ActionPoints.CurrentValue == 0)
+    amico.x = 5000; for _ = 1, 3 do hook[TH](par(m), par(mia)); passa(1000) end; assert(a.MovementPerAP.CurrentValue == 400)
+    chiudi(m, l); assert(a.MovementPerAP.CurrentValue == 800, 'a fine missione torna normale')
+    -- Tasto di prova: ferisce e guarisce. Morto: nessun effetto.
+    cfg.feriti = false; a.ActionPoints = at(2); m, l = missione({ 'Trooper' }); tasti.CSF10(); atteso('FERITO'); tasti.CSF10(); atteso('guarito'); assert(a.MovementPerAP.CurrentValue == 800 and b.MovementPerAP.CurrentValue == 800)
+    cfg.feriti = true; passa(6000); eroe.giu = true; passa(2000); eroe.giu = false; eroe.morto = true; passa(2000); assert(a.MovementPerAP.CurrentValue == 800); chiudi(m, l)
+    eroe.morto = false; stat.IsUnitDowned = function() error('no') end; m, l = missione({ 'Trooper' }); passa(3000); atteso('non dice chi e a terra'); chiudi(m, l); assente('ERRORE')
 end
 local ok, e = xpcall(T[scenario], debug.traceback)
 if not ok then io.stderr:write(e, '\n--- registro ---\n', registro():sub(-3500), '\n') end

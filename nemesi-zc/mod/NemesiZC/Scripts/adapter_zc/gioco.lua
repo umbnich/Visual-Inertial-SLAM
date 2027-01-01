@@ -60,6 +60,14 @@ function G.alleati(m)
     return r
 end
 function G.asc(a) local x = prova(function() return a.AbilitySystemComponent end); return G.valido(x) and x or nil end
+-- Gruppo di statistiche del personaggio, cercato per nome di classe.
+function G.insieme(a, nome)
+    local x, r = G.asc(a), nil
+    if x then prova(function() x.SpawnedAttributes:ForEach(function(_, e)
+        local s = e:get(); if G.classe(s):find(nome, 1, true) then r = s; return true end
+    end) end) end
+    return r
+end
 function G.percorso_classe(c) return (G.percorso(c) or ''):match('^%S+%s+(.+)$') end
 function G.abilita(a)
     local r, visto, x = {}, {}, G.asc(a)
