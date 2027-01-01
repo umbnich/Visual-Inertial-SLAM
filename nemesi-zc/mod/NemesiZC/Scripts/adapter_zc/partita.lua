@@ -85,7 +85,7 @@ function P.crea(x)   -- x: D, K, V, log, dopo, archivio, finestra, contromisure,
             if K.grado(n) == 3 then quanti = quanti + D.contromisure.squadra.numero end
             if quanti > 0 then x.contromisure.scorta(n, attore, G.nemici(X.m), quanti, quota) end
         end
-        if D.config.aspetto then x.aspetto.applica(n, attore, K.grado(n)) end
+        if D.config.aspetto then x.aspetto.applica(n, attore) end
         annuncia(s, n, 'motto')
         parla(s, n, 'ritorno')
     end
@@ -303,7 +303,7 @@ function P.crea(x)   -- x: D, K, V, log, dopo, archivio, finestra, contromisure,
         local a = G.nemici(X.m)[1]
         if not a then log('PROVA aspetto: serve una missione con nemici in campo'); return end
         local s = H.copia((bersaglio())); local n = s.nemesi or crea(s)
-        x.aspetto.descrivi(a); x.aspetto.applica(n, a, 3)
+        x.aspetto.descrivi(a); x.aspetto.applica(n, a)
         log('PROVA aspetto: finita, guarda', G.classe(a))
     end
     function X.prova_stato()

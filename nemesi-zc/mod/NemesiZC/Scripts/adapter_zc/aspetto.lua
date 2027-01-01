@@ -1,4 +1,4 @@
--- Aspetto della nemesi: statura, colori e segni, solo con cio' che il personaggio possiede gia'.
+-- Aspetto della nemesi: colori e segni, solo con cio' che il personaggio possiede gia'.
 local G = require('adapter_zc.gioco')
 local A = {}
 local function contiene(t, parole)
@@ -69,25 +69,16 @@ function A.crea(D, log)
         materiali(a, function(_, i, mat) log('    materiale', i, G.percorso(mat), '|', table.concat(parametri(mat), ',')) end)
     end
 
-    function X.applica(n, a, grado)
+    function X.applica(n, a)
         local colore, colorati, segnati = C.colori[n.colore], 0, 0
-        -- 1. Statura. Si tocca solo un modello ancora a misura normale, cosi' non si somma.
-        local alta = false
-        if (C.statura[grado] or 1) ~= 1 then
-            alta = G.prova(function()
-                local s, k = a.Mesh.RelativeScale3D, C.statura[grado]
-                if math.abs(s.X - 1) > 0.001 then return false end
-                a.Mesh:SetRelativeScale3D({ X = k, Y = k, Z = k }); return true
-            end) == true
-        end
-        -- 2. Colori.
+        -- 1. Colori.
         local lista, inst = frammenti(a)
         for _, x in ipairs(colore and lista or {}) do
             if x.tipo == 'colore' and not contiene(x.posto .. ' ' .. x.parametro, C.escludi)
                 and G.prova(function() x.f:SetColor(colore); return true end) then colorati = colorati + 1 end
         end
         if colorati > 0 then G.prova(function() inst:RefreshCustomization() end) end
-        -- 3. Segni dello scontro, dopo i colori perche' l'aggiornamento puo' rifare i materiali.
+        -- 2. Segni dello scontro, dopo i colori perche' l'aggiornamento puo' rifare i materiali.
         local base = math.min(1, C.forza_segni * math.max(1, n.sconfitte + 1))
         materiali(a, function(m, i, mat)
             local din
@@ -102,7 +93,7 @@ function A.crea(D, log)
                 end
             end
         end)
-        log('Aspetto di', n.nome, '| colore', n.colore, 'su', colorati, 'parti | segni', segnati, '| statura cambiata', alta)
+        log('Aspetto di', n.nome, '| colore', n.colore, 'su', colorati, 'parti | segni', segnati)
         return colorati, segnati
     end
     return X

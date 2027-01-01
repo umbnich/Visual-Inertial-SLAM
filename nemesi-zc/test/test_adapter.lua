@@ -241,7 +241,7 @@ function T.aspetto()
         u.GetCustomizationInstance = function() return ogg('CI', { GetFragmentInstances = function() return arr({ posto }) end, RefreshCustomization = function() u.rifatto = true end }) end
         local val = {}
         local mat = ogg('MI', { ScalarParameterValues = arr({}), Parent = ogg('MI', { ScalarParameterValues = arr({ { ParameterInfo = { Name = testo('BurnAmount') } }, { ParameterInfo = { Name = testo('Roughness') } } }) }) })
-        u.Mesh = ogg('Mesh', { RelativeScale3D = { X = 1, Y = 1, Z = 1 }, SetRelativeScale3D = function(s, k) s.RelativeScale3D = k end, GetNumMaterials = function() return 1 end, GetMaterial = function() return mat end,
+        u.Mesh = ogg('Mesh', { GetNumMaterials = function() return 1 end, GetMaterial = function() return mat end,
             CreateDynamicMaterialInstance = function() return ogg('MID', { K2_GetScalarParameterValue = function(_, p) return val[p] end, SetScalarParameterValue = function(_, p, v) val[p] = v end }) end })
         u.K2_GetComponentsByClass = function() return arr({ u.Mesh }) end
         return col, pelle, val
@@ -249,7 +249,7 @@ function T.aspetto()
     statici['/Script/Engine.SkeletalMeshComponent'] = ogg('Classe')
     local m, l = missione({ 'Trooper' }); tasti.CSF9(); atteso('su 0 parti')   -- un nemico senza nulla da cambiare non rompe niente
     local col, pelle, val = veste(l[1]); tasti.CSF9(); tasti.CSF9()
-    assert(col.c and not pelle.c and l[1].rifatto and val.BurnAmount > 0 and not val.Roughness); assert(l[1].Mesh.RelativeScale3D.X == 1.08)
+    assert(col.c and not pelle.c and l[1].rifatto and val.BurnAmount > 0 and not val.Roughness)
     atteso('pezzo Slot.Torso'); atteso('BurnAmount'); assert(l[1].set.Health.CurrentValue == 10); chiudi(m, l)
     -- La nemesi ricorda chi l'ha battuta e commenta chi abbatte.
     m, l = missione({ 'Captain' }); uccidi(m, l[1], eroe); chiudi(m, l); assert(campagna().stato.nemesi.memoria.operativo == 'Eroe')

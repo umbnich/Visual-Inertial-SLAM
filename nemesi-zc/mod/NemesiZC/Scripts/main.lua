@@ -1,5 +1,5 @@
 -- Nemesi ZC. Avvio, agganci e protezioni. Le regole stanno in core/, i testi e i numeri in data/.
-local VERSIONE = '0.2.0'
+local VERSIONE = '0.2.1'
 local sorgente = debug.getinfo(1, 'S').source:gsub('^@', ''):gsub('\\', '/')
 local cartella = sorgente:match('^(.*)/[Ss]cripts/[^/]*$') or '.'
 package.path = cartella .. '/Scripts/?.lua;' .. package.path

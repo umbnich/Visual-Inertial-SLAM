@@ -22,7 +22,7 @@ Il livello si cambia in `NemesiZC\Scripts\data\config.lua`, riga `fase = 2`. Ria
 | 2 | Menu principale | In `nemesi.log` compare `Pronta` e nessun `Aggancio NON riuscito` |
 | 2 | Ctrl+Maiusc+F7, poi F1 due volte | Compare il motto, poi il dialogo con le scelte, poi si chiude |
 | 2 | Una missione: uccidi con blaster, granata, corpo a corpo, cecchino | Una riga `NEMICO SCONFITTO` per nemico, con autore e attacco giusti |
-| 2 | **Dopo** aver salvato a parte, in missione: Ctrl+Maiusc+F9 | Un nemico cambia colori, segni o statura. Nel registro c'è `Aspetto di` con quante parti sono cambiate |
+| 2 | **Dopo** aver salvato a parte, in missione: Ctrl+Maiusc+F9 | Un nemico cambia colori o segni. Nel registro c'è `Aspetto di` con quante parti sono cambiate |
 | 2 | In missione, Ctrl+J, poi aspetta | Il dump per trovare abilità ed effetti |
 | 3 | In missione Ctrl+Maiusc+F5, poi entra in combattimento | `NEMESI IN CAMPO` e un nemico con il nome nuovo |
 | 4 | Ctrl+Maiusc+F5, poi F6 due volte prima del combattimento | Grado Nemesi, tre contromisure, scorta |

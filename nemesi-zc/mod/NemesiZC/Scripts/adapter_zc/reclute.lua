@@ -33,7 +33,7 @@ function R.crea(D, log, contromisure, aspetto)
         for _, p in ipairs(n.abilita or {}) do dati[#dati + 1] = p end
         for _, c in ipairs(n.contromisure) do for _, p in ipairs(D.effetti_gioco[c].abilita) do dati[#dati + 1] = p end end
         log('Recluta', n.nome .. ': abilita aggiunte', contromisure.abilita(attore, dati), 'su', #dati)
-        if D.config.aspetto then aspetto.applica(n, attore, 1) end
+        if D.config.aspetto then aspetto.applica(n, attore) end
     end
     function X.tradisci(attore)
         local t, s = G.prova(FindFirstOf, 'TacticalGameState'), nil
