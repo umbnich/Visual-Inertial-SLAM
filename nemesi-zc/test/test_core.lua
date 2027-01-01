@@ -1,6 +1,6 @@
 package.path = 'mod/NemesiZC/Scripts/?.lua;' .. package.path
 local D = {}
-for _, n in ipairs({ 'regole', 'nomi', 'dialoghi', 'contromisure', 'config' }) do D[n] = require('data.' .. n) end
+for _, n in ipairs({ 'regole', 'nomi', 'dialoghi', 'contromisure', 'config', 'aspetto' }) do D[n] = require('data.' .. n) end
 local K = require('core.nemesi').crea(D)
 local V = require('core.dialoghi').crea(D, K)
 local J, H = require('core.json'), require('core.cronologia')
@@ -165,6 +165,23 @@ prova('dialoghi: varianti, scelte, segnaposto', function()
             end
         end
     end
+end)
+prova('dialoghi: voci, motto e aspetto completi', function()
+    for _, t in ipairs(D.nomi.tratti) do
+        local v = D.dialoghi.voci[t.id]; assert(#v.motti >= 2 and #v.abbatte >= 2 and v.ultime, t.id)
+        for _, m in ipairs({ 'ritorno', 'meta', 'resa' }) do assert(#v[m] >= 2, t.id) end
+    end
+    for _, c in ipairs(D.nomi.colori) do local x = D.aspetto.colori[c]; assert(x.B <= x.R and x.B <= x.G or c == 'sangue', c) end
+    for a in pairs(D.dialoghi.attacchi) do assert(D.aspetto.segni_per_attacco[a], a) end
+end)
+prova('memoria: ricorda chi, cosa e il motto', function()
+    local s = K.nuovo(3); local v = vittima(); v.operativo = 'Hawks'; local n = K.genera(s, v); local motto = n.motto
+    local function dice(t) for _ = 1, 200 do if V.apri(s, n, 'ritorno').testo:find(t, 1, true) then return true end end return false end
+    assert(dice('Hawks')); uguale(V.annuncio(s, n, 'motto').testo, '«' .. motto .. '»')
+    K.fine_missione(s, { scontro = { sconfitta = false, ha_abbattuto = 1, caduto = 'Trick' } })
+    assert(not dice('Hawks')); assert(dice('Trick')); assert(dice('Stesso conto')); uguale(n.motto, motto)
+    K.fine_missione(s, { scontro = { sconfitta = true, attacco = 'fuoco', operativo = 'Luco' } })
+    assert(dice('Luco')); assert(not dice('Trick')); assert(not dice('Stesso conto')); uguale(J.scrivi(J.leggi(J.scrivi(s))), J.scrivi(s))
 end)
 prova('dialoghi: la scelta cambia i valori', function()
     local s, n = con_nemesi(); n.rispetto = 0; V.scegli(n, V.apri(s, n, 'ritorno'), 1); uguale(n.rispetto, 1)

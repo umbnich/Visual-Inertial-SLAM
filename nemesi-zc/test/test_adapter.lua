@@ -1,6 +1,6 @@
 -- Avvia main.lua dentro un gioco finto. Verifica il comportamento della mod, non quello del gioco vero.
 -- Uso: lua test/test_adapter.lua <scenario>; senza argomenti li esegue tutti.
-local SCENARI = { 'fase2', 'agganci_assenti', 'finestra_rotta', 'reclutamento', 'ricarica', 'errori', 'gradi_fase3', 'resa_senza_risposta' }
+local SCENARI = { 'fase2', 'agganci_assenti', 'finestra_rotta', 'reclutamento', 'ricarica', 'errori', 'gradi_fase3', 'resa_senza_risposta', 'aspetto' }
 if not arg[1] then
     local ko = 0
     for _, s in ipairs(SCENARI) do
@@ -133,7 +133,7 @@ local function campagna()
     for _, f in ipairs({ '0000004D-00000001-00000002-FFFFFFFD' }) do local h = io.open(base .. '/salvataggi/' .. f .. '.json'); if h then local t = h:read('a'); h:close(); return require('core.json').leggi(t) end end
 end
 
-local fasi = { fase2 = 2, resa_senza_risposta = 5, gradi_fase3 = 3, ricarica = 4, errori = 2, finestra_rotta = 5, agganci_assenti = 2, reclutamento = 6 }
+local fasi = { fase2 = 2, resa_senza_risposta = 5, aspetto = 5, gradi_fase3 = 3, ricarica = 4, errori = 2, finestra_rotta = 5, agganci_assenti = 2, reclutamento = 6 }
 local cfg = dofile(base .. '/Scripts/data/config.lua'); cfg.fase = fasi[scenario]; package.preload['data.config'] = function() return cfg end
 local reg = dofile(base .. '/Scripts/data/regole.lua'); reg.probabilita_base = 1; reg.probabilita_indizio = 1; reg.probabilita_tradimento = 1
 package.preload['data.regole'] = function() return reg end
@@ -157,7 +157,7 @@ function T.fase2()
     chiudi(m, l)
     atteso('categoria ufficiale'); atteso('attacco esplosivo'); atteso('(giocatore)'); atteso('nemici sconfitti 2'); atteso('ignorata'); atteso('CADUTO')
     atteso('GA_DiCaptain'); assente('ERRORE'); assert(not campagna(), 'la fase 2 non salva')
-    tasti.CSF5(); tasti.CSF7(); assert(aperta()); tasti.F1(); passa(3000); assert(not aperta()); tasti.CSF6(); tasti.CSF8(); tasti.nemesi('', { 'boh' })
+    tasti.CSF5(); tasti.CSF7(); assert(aperta()); tasti.F1(); assert(aperta()); tasti.F1(); passa(3000); assert(not aperta()); tasti.CSF6(); tasti.CSF8(); tasti.CSF9(); atteso('serve una missione'); tasti.nemesi('', { 'boh' })
     atteso('ora e Cacciatore'); atteso('PROVA dialogo'); assente('ERRORE')
 end
 function T.agganci_assenti() passa(30000); atteso('MOD DISATTIVATA: nessun aggancio'); tasti.CSF7(); assert(#finestre == 0) end
@@ -190,7 +190,7 @@ function T.ricarica()
 end
 function T.resa_senza_risposta()
     local m, l = missione({ 'Captain' }); uccidi(m, l[1], eroe); chiudi(m, l)
-    for g = 1, 3 do m, l = fino_al_ritorno(); tasti.F1(); passa(3000); uccidi(m, l[2], eroe); if g < 3 then chiudi(m, l) end end
+    for g = 1, 3 do m, l = fino_al_ritorno(); passa(5000); tasti.F1(); passa(3000); uccidi(m, l[2], eroe); if g < 3 then chiudi(m, l) end end
     chiudi(m, l); assert(campagna().stato.nemesi, 'conclusa senza scelta')
     m, l = missione({ 'Trooper' }); assert(not campagna().stato.nemesi); chiudi(m, l); atteso('UCCISA'); assente('ERRORE')
 end
@@ -203,7 +203,7 @@ function T.reclutamento()
     local m, l = missione({ 'Captain' }); uccidi(m, l[1], eroe); chiudi(m, l)
     local nome = campagna().stato.nemesi.nome
     for g = 1, 3 do
-        m, l = fino_al_ritorno(); assert(aperta()); tasti.F1(); passa(3000)
+        m, l = fino_al_ritorno(); assert(aperta()); tasti.F2(); tasti.F1(); assert(aperta()); tasti.F1(); passa(3000)
         l[2].set.Health.CurrentValue = 2; hook[DH](par(m), par({ Target = l[2], Instigator = eroe })); passa(1000); assert(aperta(), 'manca il dialogo al 50%'); tasti.F1(); passa(3000)
         uccidi(m, l[2], eroe, 'GA_Melee')
         if g == 3 then
@@ -227,9 +227,35 @@ function T.reclutamento()
         if aperta() then tasti.F2(); passa(3000) end
     end
     atteso('abilita aggiunte 1 su 1'); assert(tradita, 'nessun tradimento'); assert(attore.comp.sq == nemica)
-    if aperta() then tasti.F1(); passa(3000) end
+    tasti.F1(); tasti.F1(); passa(3000); assert(not aperta())
     uccidi(m, attore, eroe); assert(aperta()); tasti.F4(); assert(aperta(), 'la traditrice non si recluta di nuovo'); tasti.F1(); passa(3000); chiudi(m, l)
     assert(not campagna().stato.nemesi and #campagna().stato.reclute == 0); atteso('UCCISA'); assente('ERRORE')
+end
+function T.aspetto()
+    cfg.aspetto = true
+    local function veste(u)
+        local function fr(tipo, posto_param, c) return ogg('CustomizationFragmentInstance' .. tipo, c) end
+        local col = fr('MaterialColor', nil, { MaterialTarget = { MaterialParameterName = testo('PaintColor') }, SetColor = function(s, c) s.c = c end })
+        local pelle = fr('MaterialColor', nil, { MaterialTarget = { MaterialParameterName = testo('SkinTone') }, SetColor = function(s, c) s.c = c end })
+        local posto = fr('Slot', nil, { SlotNameTag = tag('Slot.Torso'), GetFragmentInstances = function() return arr({ col, pelle }) end, GetCustomizationPartDefinition = function() return ogg('Parte') end })
+        u.GetCustomizationInstance = function() return ogg('CI', { GetFragmentInstances = function() return arr({ posto }) end, RefreshCustomization = function() u.rifatto = true end }) end
+        local val = {}
+        local mat = ogg('MI', { ScalarParameterValues = arr({}), Parent = ogg('MI', { ScalarParameterValues = arr({ { ParameterInfo = { Name = testo('BurnAmount') } }, { ParameterInfo = { Name = testo('Roughness') } } }) }) })
+        u.Mesh = ogg('Mesh', { RelativeScale3D = { X = 1, Y = 1, Z = 1 }, SetRelativeScale3D = function(s, k) s.RelativeScale3D = k end, GetNumMaterials = function() return 1 end, GetMaterial = function() return mat end,
+            CreateDynamicMaterialInstance = function() return ogg('MID', { K2_GetScalarParameterValue = function(_, p) return val[p] end, SetScalarParameterValue = function(_, p, v) val[p] = v end }) end })
+        u.K2_GetComponentsByClass = function() return arr({ u.Mesh }) end
+        return col, pelle, val
+    end
+    statici['/Script/Engine.SkeletalMeshComponent'] = ogg('Classe')
+    local m, l = missione({ 'Trooper' }); tasti.CSF9(); atteso('su 0 parti')   -- un nemico senza nulla da cambiare non rompe niente
+    local col, pelle, val = veste(l[1]); tasti.CSF9(); tasti.CSF9()
+    assert(col.c and not pelle.c and l[1].rifatto and val.BurnAmount > 0 and not val.Roughness); assert(l[1].Mesh.RelativeScale3D.X == 1.08)
+    atteso('pezzo Slot.Torso'); atteso('BurnAmount'); assert(l[1].set.Health.CurrentValue == 10); chiudi(m, l)
+    -- La nemesi ricorda chi l'ha battuta e commenta chi abbatte.
+    m, l = missione({ 'Captain' }); uccidi(m, l[1], eroe); chiudi(m, l); assert(campagna().stato.nemesi.memoria.operativo == 'Eroe')
+    m, l = fino_al_ritorno(); atteso('DIALOGO motto'); passa(5000); tasti.F1(); passa(3000); assert(not aperta())
+    uccidi(m, eroe, l[2]); atteso('DIALOGO abbatte'); passa(3500); assert(not aperta()); chiudi(m, l)
+    local x = campagna().stato.nemesi.memoria; assert(x.caduto == 'Eroe' and x.sfuggita and not x.operativo); assente('ERRORE')
 end
 local ok, e = xpcall(T[scenario], debug.traceback)
 if not ok then io.stderr:write(e, '\n--- registro ---\n', registro():sub(-3500), '\n') end

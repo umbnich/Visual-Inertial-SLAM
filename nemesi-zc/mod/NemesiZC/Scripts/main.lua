@@ -1,5 +1,5 @@
 -- Nemesi ZC. Avvio, agganci e protezioni. Le regole stanno in core/, i testi e i numeri in data/.
-local VERSIONE = '0.1.0'
+local VERSIONE = '0.2.0'
 local sorgente = debug.getinfo(1, 'S').source:gsub('^@', ''):gsub('\\', '/')
 local cartella = sorgente:match('^(.*)/[Ss]cripts/[^/]*$') or '.'
 package.path = cartella .. '/Scripts/?.lua;' .. package.path
@@ -41,16 +41,17 @@ end
 
 local function avvia()
     local D = {}
-    for _, n in ipairs({ 'config', 'regole', 'nomi', 'contromisure', 'attacchi', 'ranghi', 'effetti_gioco', 'dialoghi' }) do D[n] = require('data.' .. n) end
+    for _, n in ipairs({ 'config', 'regole', 'nomi', 'contromisure', 'attacchi', 'ranghi', 'effetti_gioco', 'dialoghi', 'aspetto' }) do D[n] = require('data.' .. n) end
     config = D.config
     assert(math.type(config.fase) == 'integer' and config.fase >= 2 and config.fase <= 6, 'config.fase deve essere un intero da 2 a 6')
     log('Fase attiva:', config.fase)
     local K = require('core.nemesi').crea(D)
     local V = require('core.dialoghi').crea(D, K)
     local contromisure = require('adapter_zc.contromisure').crea(D, log)
+    local aspetto = require('adapter_zc.aspetto').crea(D, log)
     finestra = require('adapter_zc.finestra').crea(config, log, dopo)
     partita = require('adapter_zc.partita').crea({ D = D, K = K, V = V, log = log, dopo = dopo, finestra = finestra,
-        contromisure = contromisure, reclute = require('adapter_zc.reclute').crea(D, log, contromisure),
+        contromisure = contromisure, aspetto = aspetto, reclute = require('adapter_zc.reclute').crea(D, log, contromisure, aspetto),
         archivio = require('adapter_zc.archivio').crea(cartella, log), viva = function() return attiva end })
 
     local function aggancia(percorso, f)
@@ -104,11 +105,12 @@ local function avvia()
     tasto(tp.grado, cs, function() partita.prova_grado() end)
     tasto(tp.dialogo, cs, function() partita.prova_dialogo() end)
     tasto(tp.stato, cs, function() partita.prova_stato() end)
+    tasto(tp.aspetto, cs, function() partita.prova_aspetto() end)
     pcall(RegisterConsoleCommandHandler, 'nemesi', function(_, p)
         local c, v = p[1], p[2]
         local f = ({ crea = function() partita.prova_crea(v) end, grado = function() partita.prova_grado(math.tointeger(tonumber(v))) end,
-            dialogo = function() partita.prova_dialogo(v) end, stato = function() partita.prova_stato() end })[c]
-        ExecuteInGameThread(protetto('console', f or function() log('Comandi: nemesi crea|grado|dialogo|stato') end))
+            dialogo = function() partita.prova_dialogo(v) end, stato = function() partita.prova_stato() end, aspetto = function() partita.prova_aspetto() end })[c]
+        ExecuteInGameThread(protetto('console', f or function() log('Comandi: nemesi crea|grado|dialogo|stato|aspetto') end))
         return true
     end)
     log('Pronta')

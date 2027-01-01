@@ -54,7 +54,9 @@ Nomi presi dall'SDK di Dekita [S], ricavato dal gioco di settembre 2026. "Trovat
 | Regole, gradi, dialoghi, salvataggi | In `core/`, con test | |
 | Ricarica di un salvataggio | La nemesi torna a quel momento, in base a turno e missione | |
 | Ritorno della nemesi | Un nemico già presente prende nome e contromisure | Prova in gioco |
-| Cicatrice | Solo nei testi | Un segno visibile richiede modelli nuovi |
+| Cicatrice | Nei testi, e come sporco, bruciature o usura se il materiale del nemico ha quei parametri | Da provare con Ctrl+Maiusc+F9. Una cicatrice precisa sul volto richiede un pezzo o un materiale del gioco, da cercare nel dump |
+| Aspetto | Colore personale con `UCustomizationFragmentInstanceMaterialColor:SetColor`, statura del modello +4% e +8% | Non so quali nemici abbiano colori modificabili: lo dice il registro |
+| Memoria | Ricorda chi l'ha battuta, chi ha abbattuto, se lo scontro è rimasto aperto | |
 | Corazza | Vita e `FlatDamageReduction` | La resistenza **solo** alle esplosioni richiede un effetto del gioco |
 | Fumogeni, contrattacco, congegno | Per ora solo vita extra | Percorsi di abilità ed effetti, dal tuo dump, in `data/effetti_gioco.lua` |
 | Guardie e squadra | I nemici più vicini, rinforzati e rinominati | Non restano per forza ai lati |

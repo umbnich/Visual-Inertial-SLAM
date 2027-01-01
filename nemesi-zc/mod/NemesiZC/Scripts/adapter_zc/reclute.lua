@@ -1,7 +1,7 @@
 -- Arrivo della recluta alla base e tradimento in missione. Solo in fase 6.
 local G = require('adapter_zc.gioco')
 local R = {}
-function R.crea(D, log, contromisure)
+function R.crea(D, log, contromisure, aspetto)
     local X = {}
     local function cdo(p) local o = G.prova(StaticFindObject, p); return G.valido(o) and o or nil end
     function X.roster()
@@ -33,6 +33,7 @@ function R.crea(D, log, contromisure)
         for _, p in ipairs(n.abilita or {}) do dati[#dati + 1] = p end
         for _, c in ipairs(n.contromisure) do for _, p in ipairs(D.effetti_gioco[c].abilita) do dati[#dati + 1] = p end end
         log('Recluta', n.nome .. ': abilita aggiunte', contromisure.abilita(attore, dati), 'su', #dati)
+        if D.config.aspetto then aspetto.applica(n, attore, 1) end
     end
     function X.tradisci(attore)
         local t, s = G.prova(FindFirstOf, 'TacticalGameState'), nil

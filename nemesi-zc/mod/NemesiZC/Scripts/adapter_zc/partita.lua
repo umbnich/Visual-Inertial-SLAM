@@ -68,6 +68,10 @@ function P.crea(x)   -- x: D, K, V, log, dopo, archivio, finestra, contromisure,
         end)
     end
 
+    local function annuncia(s, n, tipo)
+        if fase >= 5 then x.finestra.apri(V.annuncio(s.stato, n, tipo), function() end) end
+    end
+
     local function insedia(s, n, attore)
         s.nem = { n = n, attore = attore, percorso = G.percorso(attore), ha_abbattuto = 0 }
         s.atteso = false
@@ -81,6 +85,8 @@ function P.crea(x)   -- x: D, K, V, log, dopo, archivio, finestra, contromisure,
             if K.grado(n) == 3 then quanti = quanti + D.contromisure.squadra.numero end
             if quanti > 0 then x.contromisure.scorta(n, attore, G.nemici(X.m), quanti, quota) end
         end
+        if D.config.aspetto then x.aspetto.applica(n, attore, K.grado(n)) end
+        annuncia(s, n, 'motto')
         parla(s, n, 'ritorno')
     end
 
@@ -139,7 +145,8 @@ function P.crea(x)   -- x: D, K, V, log, dopo, archivio, finestra, contromisure,
         if not s.stato then return end
         for i, v in ipairs(s.vittime) do v.ultimo = i == #s.vittime end
         local sc = s.nem and { sconfitta = s.nem.sconfitta == true, attacco = s.nem.attacco, scelta = s.nem.scelta,
-            mai_colpito = s.nem.sconfitta and not s.colpitori[s.nem.percorso], ha_abbattuto = s.nem.ha_abbattuto } or nil
+            mai_colpito = s.nem.sconfitta and not s.colpitori[s.nem.percorso], ha_abbattuto = s.nem.ha_abbattuto,
+            operativo = s.nem.operativo, caduto = s.nem.caduto } or nil
         local ev = K.fine_missione(s.stato, { vittime = s.vittime, scontro = sc, reclute_morte = s.reclute_morte })
         H.concludi(s.a, s.c.turno, s.c.missione, s.stato)
         log('Campagna salvata:', x.archivio.salva(s.c.id, s.a))
@@ -230,19 +237,24 @@ function P.crea(x)   -- x: D, K, V, log, dopo, archivio, finestra, contromisure,
             if fianco and (tipo == 'fuoco' or tipo == 'sconosciuto') then tipo = 'fiancheggiamento' end
         end
         local nemico = mia ~= nil and sq ~= nil and sq ~= mia
+        local function nome_di(a) local t = G.nome(a); return t ~= '' and t or nil end
+        local autore_nome = mia and sqi == mia and nome_di(i) or nil
         log(nemico and 'NEMICO SCONFITTO' or 'CADUTO (non nemico o squadra ignota)', '|', G.classe(b), '| nome', G.nome(b), '| categoria', cat, perche or '-')
         log('   attacco', tipo, parola or '-', '| autore', G.classe(i), sqi == mia and mia and '(giocatore)' or '(altro)',
             '| danno', e.DamageReceived, '| critico', e.bWasCriticalDamage, '| fianco', fianco)
         log('   abilita', dettagli, '| tag', table.concat(tag, ','))
         if nemico and s.nem and s.nem.percorso == p then
-            s.nem.sconfitta, s.nem.attacco = true, tipo
+            s.nem.sconfitta, s.nem.attacco, s.nem.operativo = true, tipo, autore_nome
             log('LA NEMESI E CADUTA:', s.nem.n.nome)
             if fase >= 5 and K.resa_possibile(s.nem.n) then chiedi_resa(s, 1) end
         elseif nemico then
             s.vittime[#s.vittime + 1] = { classe = G.classe(b), categoria = cat, nemico = true, attacco = tipo,
-                autore = mia and sqi == mia and 'giocatore' or 'altro', mai_colpito = not s.colpitori[p] }
+                autore = mia and sqi == mia and 'giocatore' or 'altro', operativo = autore_nome, mai_colpito = not s.colpitori[p] }
         else
-            if s.nem and G.percorso(i) == s.nem.percorso then s.nem.ha_abbattuto = s.nem.ha_abbattuto + 1 end
+            if s.nem and G.percorso(i) == s.nem.percorso then
+                s.nem.ha_abbattuto = s.nem.ha_abbattuto + 1
+                if sq == mia then s.nem.caduto = nome_di(b); annuncia(s, s.nem.n, 'abbatte') end
+            end
             local nome = G.nome(b)
             for _, c in ipairs(s.stato and s.stato.reclute or {}) do if c.nome == nome then s.reclute_morte[#s.reclute_morte + 1] = nome end end
         end
@@ -283,7 +295,16 @@ function P.crea(x)   -- x: D, K, V, log, dopo, archivio, finestra, contromisure,
         -- Su una copia: il dialogo di prova non cambia la campagna.
         local s = H.copia((bersaglio())); local n = s.nemesi or crea(s)
         if momento == 'resa' then n.rispetto = 5 end
+        if momento == 'ritorno' then x.finestra.apri(V.annuncio(s, n, 'motto'), function() end) end
         x.finestra.apri(V.apri(s, n, momento), function(i) log('PROVA dialogo', momento, 'scelta', i) end)
+    end
+    -- Cambia l'aspetto del primo nemico in campo. Solo grafica: statistiche e campagna non cambiano.
+    function X.prova_aspetto()
+        local a = G.nemici(X.m)[1]
+        if not a then log('PROVA aspetto: serve una missione con nemici in campo'); return end
+        local s = H.copia((bersaglio())); local n = s.nemesi or crea(s)
+        x.aspetto.descrivi(a); x.aspetto.applica(n, a, 3)
+        log('PROVA aspetto: finita, guarda', G.classe(a))
     end
     function X.prova_stato()
         local s = bersaglio(); local n, c = s.nemesi, G.campagna()

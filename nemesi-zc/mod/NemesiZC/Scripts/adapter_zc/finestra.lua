@@ -46,6 +46,7 @@ function F.crea(config, log, dopo)
             v.fatto(nil); return prossimo()
         end
         v.w = w; X.attuale = v
+        if v.d.durata then dopo(v.d.durata, function() X.salta(v) end) end
     end
     function prossimo() local v = table.remove(X.coda, 1); if v then mostra(v) end end
     -- fatto(indice) riceve nil se la finestra non si e' potuta aprire o e' stata chiusa.
@@ -53,8 +54,14 @@ function F.crea(config, log, dopo)
         local v = { d = d, fatto = fatto }
         if X.attuale then X.coda[#X.coda + 1] = v else mostra(v) end
     end
+    -- Chiude una frase senza scelte, da sola o con il primo tasto.
+    function X.salta(v)
+        if X.attuale ~= v or v.chiusa then return end
+        v.chiusa = true; togli(v.w); X.attuale = nil; v.fatto(nil); prossimo()
+    end
     function X.scegli(i)
         local v = X.attuale
+        if v and v.d.durata then if i == 1 then X.salta(v) end; return end
         if not v or v.chiusa or not v.d.scelte[i] then return end
         v.chiusa = true; togli(v.w); v.fatto(i)
         local ok, w = pcall(disegna, v.d.titolo, { v.d.scelte[i].risposta })

@@ -16,6 +16,7 @@ return {
         fuoco = { 'bruciature di blaster sul petto', 'un braccio rattoppato', 'una ferita che non si chiude' },
         sconosciuto = { 'una cicatrice di cui non parla', 'un volto rimesso insieme in fretta' },
     },
+    colori = { 'ruggine', 'osso', 'sangue', 'ottone', 'cenere' },   -- valori in aspetto.lua
     armi = {
         esplosivo = 'Brace di {nome}', cecchino = 'Lungo Sguardo di {nome}', corpo_a_corpo = 'Ultimo Passo di {nome}',
         fiancheggiamento = 'Fianco Scoperto di {nome}', forza = 'Silenzio di {nome}', fuoco = 'Debito di {nome}',

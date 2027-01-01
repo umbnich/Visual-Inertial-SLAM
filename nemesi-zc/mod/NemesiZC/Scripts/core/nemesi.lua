@@ -80,7 +80,7 @@ function N.crea(D)
         local n = { id = s.prossimo_id, nome = nome, origine = v.classe or '', categoria = v.categoria,
             tratto = caso.uno_di(s, D.nomi.tratti).id, cicatrice = caso.uno_di(s, D.nomi.cicatrici[att]),
             attacco = att, attacchi = { att }, sconfitte = 0, contromisure = {}, debolezze = {},
-            rispetto = 0, rancore = R.rancore_iniziale, rispetto_scontro = 0 }
+            rispetto = 0, rancore = R.rancore_iniziale, rispetto_scontro = 0, memoria = { operativo = v.operativo } }
         for _, t in ipairs(D.nomi.tratti) do
             if t.id == n.tratto then
                 n.rispetto, n.rancore = limita(n.rispetto + (t.rispetto or 0)), limita(n.rancore + (t.rancore or 0))
@@ -88,6 +88,8 @@ function N.crea(D)
         end
         if v.mai_colpito or v.ultimo then n.rancore = limita(n.rancore + 1) end
         s.prossimo_id = s.prossimo_id + 1
+        n.motto = caso.uno_di(s, D.dialoghi.voci[n.tratto].motti)   -- resta suo per sempre
+        n.colore = caso.uno_di(s, D.nomi.colori)
         aggiungi_contromisura(s, n, att)
         if s.informazioni then rivela_debolezza(s, n); s.informazioni = false end
         programma(s, n)
@@ -121,6 +123,8 @@ function N.crea(D)
 
     local function risolvi_scontro(s, n, sc, ev)
         for _ = 1, sc.ha_abbattuto or 0 do K.cambia(n, 0, R.effetti.ha_abbattuto_operativo) end
+        -- Cosa ricordera' la prossima volta.
+        n.memoria = { operativo = sc.sconfitta and sc.operativo or nil, caduto = sc.caduto, sfuggita = not sc.sconfitta or nil }
         if not sc.sconfitta then
             n.rispetto_scontro = 0
             programma(s, n)
@@ -192,6 +196,7 @@ function N.crea(D)
             if c.nome == nome and c.tradimento_pronto and c.rancore >= R.rancore_tradimento and c.indizi >= R.indizi_minimi then
                 table.remove(s.reclute, i)
                 c.traditrice, c.sconfitte, c.ritorno, c.rispetto_scontro = true, R.scontro_finale - 1, s.missioni + 1, 0
+                c.memoria = { tradimento = true }
                 s.nemesi = c
                 return c
             end

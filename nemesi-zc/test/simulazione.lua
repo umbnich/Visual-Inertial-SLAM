@@ -29,15 +29,15 @@ for m = 1, quante do
     local r, rap = K.inizio_missione(s), { vittime = {} }
     if r.traditore then print('   TRADIMENTO: ' .. r.traditore.nome); K.tradisci(s, r.traditore.nome); r.ritorna = true end
     if r.ritorna then
-        local n, sc = s.nemesi, { attacco = caso.uno_di(g, ATT), sconfitta = caso.numero(g) < 0.85 }
+        local n, sc = s.nemesi, { attacco = caso.uno_di(g, ATT), operativo = caso.uno_di(g, { 'Alfa', 'Beta', 'Gamma' }), sconfitta = caso.numero(g) < 0.85 }
         print('   Contromisure: ' .. table.concat(n.contromisure, ', '))
-        parla(n, 'ritorno'); parla(n, 'meta')
+        print('   ' .. V.annuncio(s, n, 'motto').testo); parla(n, 'ritorno'); parla(n, 'meta')
         if sc.sconfitta and K.resa_possibile(n) then sc.scelta = parla(n, 'resa') end
         rap.scontro = sc
     end
     for i = 1, caso.intero(g, 1, 3) do
         rap.vittime[i] = { categoria = caso.uno_di(g, { 'comune', 'ufficiale', 'elite', 'boss' }), nemico = true, autore = 'giocatore',
-            attacco = caso.uno_di(g, ATT), mai_colpito = caso.numero(g) < 0.3 }
+            attacco = caso.uno_di(g, ATT), operativo = 'Alfa', mai_colpito = caso.numero(g) < 0.3 }
     end
     rap.vittime[#rap.vittime].ultimo = true
     for _, e in ipairs(K.fine_missione(s, rap)) do

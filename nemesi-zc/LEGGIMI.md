@@ -20,12 +20,14 @@ Il livello si cambia in `NemesiZC\Scripts\data\config.lua`, riga `fase = 2`. Ria
 | fase | Cosa provare | Cosa deve succedere |
 |---|---|---|
 | 2 | Menu principale | In `nemesi.log` compare `Pronta` e nessun `Aggancio NON riuscito` |
-| 2 | Ctrl+Maiusc+F7, poi F1 | Si apre una finestra nera, poi si chiude |
+| 2 | Ctrl+Maiusc+F7, poi F1 due volte | Compare il motto, poi il dialogo con le scelte, poi si chiude |
 | 2 | Una missione: uccidi con blaster, granata, corpo a corpo, cecchino | Una riga `NEMICO SCONFITTO` per nemico, con autore e attacco giusti |
+| 2 | **Dopo** aver salvato a parte, in missione: Ctrl+Maiusc+F9 | Un nemico cambia colori, segni o statura. Nel registro c'è `Aspetto di` con quante parti sono cambiate |
 | 2 | In missione, Ctrl+J, poi aspetta | Il dump per trovare abilità ed effetti |
 | 3 | In missione Ctrl+Maiusc+F5, poi entra in combattimento | `NEMESI IN CAMPO` e un nemico con il nome nuovo |
 | 4 | Ctrl+Maiusc+F5, poi F6 due volte prima del combattimento | Grado Nemesi, tre contromisure, scorta |
-| 5 | Come sopra, scendi sotto il 50% e poi uccidi | Ritorno, metà vita, resa |
+| 3+ | Se F9 ha funzionato, `aspetto = true` in `config.lua` | La nemesi entra in campo con il suo aspetto |
+| 5 | Come sopra, scendi sotto il 50% e poi uccidi | Motto, ritorno, metà vita, resa |
 | 6 | **Solo su un salvataggio di prova**: recluta e gioca 1-2 missioni | La recluta entra nel roster |
 
 Alla fase 6 la recluta resta nel salvataggio del gioco anche se togli la mod.
@@ -33,8 +35,9 @@ Alla fase 6 la recluta resta nel salvataggio del gioco anche se togli la mod.
 ## Comandi
 
 - Dialoghi: **F1-F4**.
-- Ctrl+Maiusc+**F5** crea una nemesi, **F6** cambia grado, **F7** apre un dialogo, **F8** scrive lo stato nel registro.
-- Console, se disponibile: `nemesi crea|grado 3|dialogo resa|stato`.
+- Ctrl+Maiusc+**F5** crea una nemesi, **F6** cambia grado, **F7** apre un dialogo, **F8** scrive lo stato nel registro, **F9** prova l'aspetto su un nemico in campo.
+- Il motto sparisce da solo; F1 lo salta.
+- Console, se disponibile: `nemesi crea|grado 3|dialogo resa|stato|aspetto`.
 
 ## Cosa mandarmi
 

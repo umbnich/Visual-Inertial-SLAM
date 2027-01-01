@@ -94,6 +94,8 @@ if ($dump) {
     $def = New-Object regex('^\[[0-9A-Fa-f]+\] (\S*Class|Function|\S*Property|ScriptStruct|UserDefinedStruct|Enum|UserDefinedEnum|DelegateFunction|SparseDelegateFunction) (/(Script|Game)/\S+)', $opt)
     $mio = New-Object regex('^/Script/(Bruno|BitReactor|BR[A-Z]|SWZ|ZeroCompany)', $opt)
     $parole = New-Object regex('(?i)death|dead|dying|kill|defeat|down(ed|state)|incapacit|damage|instigat|causer|attack|melee|grenade|explos|sniper|flank|cover|overwatch|mission|encounter|spawn|recruit|roster|rank|elite|boss|nemesis|faction|team|health|campaign|savegame|popup', $opt)
+    # Materiali e pezzi di personaggio che possono servire per cicatrici, bruciature e colori.
+    $aspetto = New-Object regex('^\[[0-9A-Fa-f]+\] \S*(Material\S*|Customization\S*|PartDef\S*) /Game/\S*(?i:scar|burn|scorch|wound|blood|dirt|damage|scratch|wear|decal|overlay|paint|color|preset|cape|helmet|pauldron)', $opt)
     $moduli = @{}
     $righe = 0; $tenute = 0
     $fs = New-Object IO.FileStream($dump, 'Open', 'Read', 'ReadWrite')
@@ -103,7 +105,7 @@ if ($dump) {
         while ($null -ne ($l = $sr.ReadLine())) {
             $righe++
             $m = $def.Match($l)
-            if (-not $m.Success) { continue }
+            if (-not $m.Success) { if ($aspetto.IsMatch($l)) { $sw.WriteLine($l); $tenute++ }; continue }
             $p = $m.Groups[2].Value
             if ($m.Groups[3].Value -eq 'Script') {
                 $mod = $p.Substring(8).Split('.')[0]
