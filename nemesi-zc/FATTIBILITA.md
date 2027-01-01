@@ -1,11 +1,11 @@
 # Fattibilità: sistema Nemesi per STAR WARS Zero Company
 
-Fase 0, stato al 1 gennaio 2027. **Fase non ancora chiusa**: mancano i dati del PC di gioco e i nomi delle funzioni di combattimento.
+Fase 0, stato al 1 gennaio 2027. **Da chiudere con la prova in gioco**: mancano i dati del tuo PC.
 
 ## Sintesi
 
 - Una mod Lua che legge lo stato della missione, scrive file propri e mostra finestre è realizzabile: altre mod lo fanno già.
-- Intercettare danni e sconfitte è possibile: un'altra mod ci riesce. **I nomi delle funzioni però non li ho trovati**, quindi qui non ne indico nessuno.
+- I nomi per morte, autore, attacco, missione, campagna e reclutamento esistono nell'SDK. Vanno provati sulla tua build, più recente dell'SDK.
 - I due punti più rischiosi sono far comparire la nemesi in missione e trasformarla in recluta.
 - Nessun requisito è risultato impossibile. Uno non si può garantire al 100%: che il gioco non si chiuda mai per un errore.
 
@@ -31,36 +31,37 @@ L'aggiornamento del 10/11 ha rotto due firme (`ConsoleManager` e `GUObjectHashTa
 
 ## 2. Agganci richiesti
 
-| Aggancio | Stato | Cosa so | Cosa manca |
-|---|---|---|---|
-| Stato e fine missione | **confermato** (lettura) | Classe `BRGameMissionActor`, campi `bIsMissionActorReady`, `bIsMissionEnding`, `MissionStatus` (0 inattiva, 1 attiva, 2 riuscita, 3 fallita) [W2] | La classe espone eventi di inizio e fine, ma la fonte non ne dà il nome. Alternativa: lettura periodica dei campi |
-| Morte del nemico | **incerto, probabile** | Il prototipo Tactical Info+ ha registrato 10 danni, 1 sconfitta e 3 colpi mancati in una partita [W5] | Nome della funzione o dell'evento |
-| Autore del colpo | **incerto** | Nessuna fonte lo documenta | Quale parametro porta l'autore |
-| Tipo di attacco | **incerto** | Le abilità sono oggetti distinti (es. `GA_Typical_SingleTarget_C`) [W4], quindi il tipo potrebbe ricavarsi da abilità o arma | Collegamento tra colpo mortale e abilità; come riconoscere esplosivo, cecchino, corpo a corpo, Forza |
-| Fiancheggiamento | **incerto** | Niente | Se il gioco lo espone al momento del colpo |
-| Comparsa dei nemici | **incerto, probabile** | `NotifyOnNewObject` avvisa quando nasce un oggetto di una classe [U]. L'avviso arriva prima che l'oggetto sia pronto [W4] | Classe dei nemici e momento sicuro per modificarli |
-| Rango, boss, personaggi di trama | **incerto** | Niente | Campo o etichetta che li distingue |
-| Reclutamento | **incerto** | ZCSDK modifica da Lua le reclute già generate (classe, talento) [R]. Uno strumento della comunità rende reclutabili i droidi da battaglia [W1] | Come creare una recluta a partire da un nemico preciso |
+Nomi presi dall'SDK di Dekita [S], ricavato dal gioco di settembre 2026. "Trovato" vuol dire che il nome esiste lì, **non** che l'ho visto funzionare.
 
-## 3. Funzioni della mod
-
-| Requisito | Stato | Nota |
+| Aggancio | Stato | Nome |
 |---|---|---|
-| `core/` in Lua puro con test | **confermato** | Non dipende dal gioco |
-| File di salvataggio della mod | **confermato** | Altre mod scrivono file propri [W3][W5] |
-| Separazione per campagna | **incerto** | Serve un identificativo stabile della campagna |
-| Comandi di debug | **confermato** via tasti (`RegisterKeyBind` [W2]) | `RegisterConsoleCommandHandler` esiste [U], ma la console del gioco è da verificare |
-| Ritorno della nemesi | **incerto** | Strada preferita: trasformare un nemico già presente. Creare un'unità nuova è più rischioso |
-| Nome e cicatrice | nome **incerto**, cicatrice **incerta** | La cicatrice visibile dipende dai modelli. Ripiego: descriverla nel testo |
-| Corazza, resistenza, contrattacco, congegno | **incerto** | Da collegare a statistiche o abilità esistenti |
-| Fumogeni e uso della copertura | **incerto, rischio alto** | Richiede di influenzare le decisioni dell'IA |
-| Guardie e squadra | **incerto, rischio alto** | Richiede nuove unità, oppure di riusare nemici vicini |
-| Soglia del 50% di vita | **incerto** | Serve il campo della vita |
-| Finestre con 2-4 scelte | **confermato in parte** | `WBP_GenericPopupMessage_Small_C` con pulsanti è usata da Character Share nella Databank [W5]. In missione non è documentata |
-| Finestra nera senza blu | **incerto** | Da provare sui colori della finestra nativa. Ripiego: finestra creata dalla mod |
-| Resa al posto della morte | **incerto, rischio alto** | Bisogna fermare la morte prima che sia definitiva. Ripiego: dialogo a fine missione |
-| Arma unica | **incerto** | ZCSDK assegna oggetti una volta per salvataggio [R]; un'arma nuova può richiedere un pacchetto di asset |
-| Tradimento | **incerto, rischio alto** | Cambiare fazione in missione non è documentato |
+| Morte del nemico | **trovato**, da provare | `BRGameMissionActor:HandleOnUnitKilled`, riserva `TeamTurnTelemetryAggregator:OnUnitKilled` |
+| Autore del colpo | **trovato**, da provare | `FUnitKilledEventData.Instigator` |
+| Tipo di attacco | **trovato in parte** | `FUnitKilledEventData.InstigatorAbility`, con `AbilityID`, `AbilityType`, `WeaponTypeTags`, `DeathTypeOverrideTags`. I valori dei tag non sono nell'SDK: li leggeremo nel registro |
+| Danni ricevuti | **trovato**, da provare | `TeamTurnTelemetryAggregator:OnUnitDamaged` |
+| Fiancheggiamento | **trovato**, incerto | `BitReactorGameStatics:IsCoverFlankedByShooter`; non so se dopo la morte risponde bene |
+| Inizio e fine missione | **trovato** | `BRGameMissionActor.MissionStatus`, `bIsMissionEnding`, `bIsCurrentlyInEncounter` |
+| Comparsa dei nemici | **trovato** | `UnitEventDispatcher.OnUnitSpawned` è un delegate, non agganciabile da Lua. La mod cerca i `BitReactorGameCharacter` a inizio scontro |
+| Campagna, turno, missione | **trovato**, da provare | `BrunoGameInstance.StrategyData` |
+| Rango, boss, trama | **incerto** | Nessun campo "rango". La mod cerca parole in classe e tag (`data/ranghi.lua`), da correggere con il registro |
+| Reclutamento | **trovato**, rischio alto | `BrunoRosterStatics:CreateAndRecruitCharacter` |
+| Cambio di squadra | **trovato**, rischio alto | `TacticalGameState:PerformTeamSwitch` |
+
+## 3. Cosa fa la mod e cosa manca
+
+| Requisito | Come è fatto | Cosa manca |
+|---|---|---|
+| Regole, gradi, dialoghi, salvataggi | In `core/`, con test | |
+| Ricarica di un salvataggio | La nemesi torna a quel momento, in base a turno e missione | |
+| Ritorno della nemesi | Un nemico già presente prende nome e contromisure | Prova in gioco |
+| Cicatrice | Solo nei testi | Un segno visibile richiede modelli nuovi |
+| Corazza | Vita e `FlatDamageReduction` | La resistenza **solo** alle esplosioni richiede un effetto del gioco |
+| Fumogeni, contrattacco, congegno | Per ora solo vita extra | Percorsi di abilità ed effetti, dal tuo dump, in `data/effetti_gioco.lua` |
+| Guardie e squadra | I nemici più vicini, rinforzati e rinominati | Non restano per forza ai lati |
+| Resa | La finestra si apre subito dopo la caduta: la scelta decide l'esito | |
+| Arma unica | Nome e consegna pronti | Il percorso di un'arma esistente, dal dump |
+| Abilità della recluta | Quelle che aveva da nemica, più le contromisure, ridate a ogni missione | Le abilità pensate per l'IA potrebbero non essere usabili dal giocatore |
+| Aspetto della recluta | Quello di un membro del roster, con il nome della nemesi | Serve una classe adatta in `classe_recluta` |
 
 ## 4. Limiti certi
 
@@ -76,22 +77,10 @@ Nulla di dimostrato finora. Dopo i dati, qui finirà ciò che il dump esclude.
 ## 6. Fonti non consultate
 
 - Pagine Nexus 9 e 226: rispondono con una verifica anti-bot, che non ho aggirato.
-- Repository dell'SDK (`Dekita/SWZeroCompanySDK`, indicato anche dalla guida): accesso non autorizzato in questa sessione.
 
-Il dump fatto sul tuo PC può sostituire l'SDK, e corrisponde esattamente alla tua build.
+## 7. Come provare
 
-## 7. Per chiudere la fase 0
-
-1. Installa la mod Nexus 9, se non c'è già. È una modifica alla cartella del gioco: prima copia `Binaries\Win64` altrove.
-2. Avvia il gioco, carica una **missione tattica con nemici visibili** e premi **Ctrl+J**. Il gioco si blocca per un po': aspetta. Crea `UE4SS_ObjectDump.txt`.
-3. Chiudi il gioco. Salva `strumenti/raccogli_dati.ps1` **fuori** dalla cartella del gioco, per esempio sul Desktop.
-4. Apri PowerShell in quella cartella e lancia, con il tuo percorso:
-   ```
-   powershell -ExecutionPolicy Bypass -File .\raccogli_dati.ps1 -Gioco "C:\Program Files (x86)\Steam\steamapps\common\Star Wars Zero Company"
-   ```
-5. Mandami `dati_nemesi.zip`. Contiene versioni, elenco delle mod, log di UE4SS e righe utili del dump. Il nome utente di Windows nei percorsi viene tolto.
-
-Lo script legge soltanto: non scrive nella cartella del gioco. È stato provato con PowerShell 7.4 su una cartella finta, non ancora su Windows.
+Vedi [LEGGIMI.md](LEGGIMI.md).
 
 ## Fonti
 
@@ -102,3 +91,4 @@ Lo script legge soltanto: non scrive nella cartella del gioco. È stato provato 
 - [W5] https://modding.wiki/en/StarWarsZeroCompany/Developers/UE4SS_UI_Modding
 - [R] https://github.com/EnvianMods/ZCSDK-Runtime-Release
 - [U] https://github.com/UE4SS-RE/RE-UE4SS/tree/main/docs
+- [S] https://github.com/Dekita/SWZeroCompanySDK (commit 84d3a0a)

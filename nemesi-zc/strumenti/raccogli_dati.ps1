@@ -72,6 +72,15 @@ if (Test-Path -LiteralPath $log) {
     try { [IO.File]::WriteAllText((Join-Path $uscitaPiena 'UE4SS.log'), (Pulisci $sr.ReadToEnd()), $enc) } finally { $sr.Dispose() }
 } else { $r.Add('UE4SS.log: ASSENTE') }
 
+foreach ($f in 'nemesi.log', 'nemesi.precedente.log') {
+    $p = Join-Path (Join-Path (Join-Path $ue 'Mods') 'NemesiZC') $f
+    if (Test-Path -LiteralPath $p) {
+        $fs = New-Object IO.FileStream($p, 'Open', 'Read', 'ReadWrite')
+        $sr = New-Object IO.StreamReader($fs)
+        try { [IO.File]::WriteAllText((Join-Path $uscitaPiena $f), (Pulisci $sr.ReadToEnd()), $enc) } finally { $sr.Dispose() }
+    }
+}
+
 # --- 3. Filtro del dump degli oggetti ---
 $dump = @((Join-Path $ue 'UE4SS_ObjectDump.txt'), (Join-Path $win64 'UE4SS_ObjectDump.txt')) |
     Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
@@ -103,7 +112,8 @@ if ($dump) {
             }
             # Classi e funzioni native del gioco: tutte. Il resto: solo se contiene una parola utile.
             $nativa = $m.Groups[3].Value -eq 'Script' -and $m.Groups[1].Value -match 'Class$|Function$|Enum$'
-            if ($nativa -or $parole.IsMatch($p)) { $sw.WriteLine($l); $tenute++ }
+            $classeGioco = $m.Groups[3].Value -eq 'Game' -and $m.Groups[1].Value -match 'Class$'
+            if ($nativa -or $classeGioco -or $parole.IsMatch($p)) { $sw.WriteLine($l); $tenute++ }
         }
     } finally { $sw.Dispose(); $sr.Dispose() }
     $r.Add("Righe lette: $righe | righe tenute: $tenute")
